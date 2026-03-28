@@ -23,15 +23,19 @@ export default function ServicesPage() {
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(false);
 
-  async function loadServices() {
-    const res = await fetch("/api/services");
-    const data = await res.json();
-    setServices(data.filter((s: Service) => s.isActive));
-  }
-
   useEffect(() => {
-    loadServices();
+    fetch("/api/services")
+      .then((res) => res.json())
+      .then((data: Service[]) => setServices(data.filter((s) => s.isActive)))
+      .catch(console.error);
   }, []);
+
+  async function loadServices() {
+    await fetch("/api/services")
+      .then((res) => res.json())
+      .then((data: Service[]) => setServices(data.filter((s) => s.isActive)))
+      .catch(console.error);
+  }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -55,19 +59,18 @@ export default function ServicesPage() {
       setErrors(data.error ?? {});
     } else {
       setForm(EMPTY_FORM);
-      loadServices();
+      await loadServices();
     }
     setLoading(false);
   }
 
   async function handleDelete(id: string) {
     await fetch(`/api/services/${id}`, { method: "DELETE" });
-    loadServices();
+    await loadServices();
   }
 
   return (
     <div className="space-y-4">
-      {/* Existing services */}
       <Card>
         <CardHeader>
           <CardTitle>Mes services</CardTitle>
@@ -102,7 +105,6 @@ export default function ServicesPage() {
         </CardContent>
       </Card>
 
-      {/* Add service form */}
       <Card>
         <CardHeader>
           <CardTitle>Ajouter un service</CardTitle>
@@ -144,25 +146,29 @@ export default function ServicesPage() {
                   onChange={(e) =>
                     setForm({ ...form, price: e.target.value })
                   }
-                  placeholder="FCFA"/>
+                  placeholder="FCFA"
+                />
               </div>
             </div>
 
             <div className="space-y-1">
-              <Label>Capacité (optionnel)</Label>
+              <Label>Places simultanées</Label>
               <Input
                 type="number"
                 min={1}
+                max={50}
                 value={form.capacity}
                 onChange={(e) =>
                   setForm({ ...form, capacity: Number(e.target.value) })
                 }
-                placeholder="Nombre de personnes pouvant réserver ce service en même temps"
               />
+              <p className="text-xs text-muted-foreground">
+                1 = solo · Plus si vous avez plusieurs postes
+              </p>
             </div>
 
-            <Button type="submit" disabled={loading}>
-              {loading ? "..." : "Ajouter le service"}
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? "..." : "Ajouter"}
             </Button>
           </form>
         </CardContent>
