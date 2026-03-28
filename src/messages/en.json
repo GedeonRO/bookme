@@ -1,0 +1,29 @@
+{
+  "auth": {
+    "login": "Sign in",
+    "register": "Create account",
+    "email": "Email",
+    "password": "Password",
+    "name": "Full name",
+    "loginTitle": "Sign in",
+    "registerTitle": "Create your space",
+    "noAccount": "No account yet?",
+    "alreadyAccount": "Already have an account?",
+    "invalidCredentials": "Invalid email or password",
+    "registrationSuccess": "Account created! You can now sign in."
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "error": "Something went wrong"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "appointments": "Appointments",
+    "services": "Services",
+    "availability": "Availability",
+    "profile": "Profile",
+    "share": "Share"
+  }
+}

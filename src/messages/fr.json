@@ -1,0 +1,29 @@
+{
+  "auth": {
+    "login": "Se connecter",
+    "register": "Créer un compte",
+    "email": "Email",
+    "password": "Mot de passe",
+    "name": "Nom complet",
+    "loginTitle": "Connexion",
+    "registerTitle": "Créer votre espace",
+    "noAccount": "Pas encore de compte ?",
+    "alreadyAccount": "Déjà un compte ?",
+    "invalidCredentials": "Email ou mot de passe incorrect",
+    "registrationSuccess": "Compte créé ! Vous pouvez vous connecter."
+  },
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "loading": "Chargement…",
+    "error": "Une erreur est survenue"
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "appointments": "Rendez-vous",
+    "services": "Services",
+    "availability": "Disponibilités",
+    "profile": "Profil",
+    "share": "Partager"
+  }
+}
