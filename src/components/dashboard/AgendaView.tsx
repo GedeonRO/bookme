@@ -1,0 +1,576 @@
+"use client";
+
+import { useState } from "react";
+import {
+  CalendarDays,
+  Clock,
+  Phone,
+  Copy,
+  Check,
+  Loader2,
+  Ban,
+  ChevronRight,
+  ChevronLeft,
+  Calendar,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export type AppointmentItem = {
+  id: string;
+  clientName: string;
+  clientPhone: string;
+  startAt: string;
+  endAt: string;
+  status: "CONFIRMED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
+  notes: string | null;
+  service: {
+    name: string;
+    durationMin: number;
+    price: number | null;
+  };
+};
+
+type Props = {
+  initialAppointments: AppointmentItem[];
+  userName: string;
+  slug: string;
+};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatTime(iso: string) {
+  return new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function dayKey(iso: string) {
+  return iso.split("T")[0]; // YYYY-MM-DD
+}
+
+function formatDayLabel(iso: string) {
+  const d = new Date(iso);
+  const today = new Date();
+  const tomorrow = new Date();
+  tomorrow.setDate(today.getDate() + 1);
+
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  if (sameDay(d, today)) return "Aujourd'hui";
+  if (sameDay(d, tomorrow)) return "Demain";
+  return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+}
+
+function toDateStr(year: number, month: number, day: number) {
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function getCalendarDays(year: number, month: number): (number | null)[] {
+  const firstDay = new Date(year, month, 1);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const startOffset = (firstDay.getDay() + 6) % 7;
+  const days: (number | null)[] = [];
+  for (let i = 0; i < startOffset; i++) days.push(null);
+  for (let d = 1; d <= daysInMonth; d++) days.push(d);
+  return days;
+}
+
+const MONTH_NAMES = [
+  "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
+  "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
+];
+const DAY_NAMES = ["L", "M", "M", "J", "V", "S", "D"];
+
+const STATUS_CONFIG = {
+  CONFIRMED: { label: "Confirmé",  classes: "bg-green-50 text-green-700 border-green-200" },
+  CANCELLED: { label: "Annulé",    classes: "bg-red-50 text-red-600 border-red-200" },
+  COMPLETED: { label: "Terminé",   classes: "bg-gray-100 text-gray-500 border-gray-200" },
+  NO_SHOW:   { label: "Absent",    classes: "bg-orange-50 text-orange-600 border-orange-200" },
+};
+
+// ─── Appointment row ───────────────────────────────────────────────────────────
+
+function AppointmentRow({
+  apt,
+  onCancelled,
+  showCancel,
+  compact = false,
+}: {
+  apt: AppointmentItem;
+  onCancelled: (id: string) => void;
+  showCancel: boolean;
+  compact?: boolean;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const status = STATUS_CONFIG[apt.status];
+
+  async function handleCancel() {
+    setLoading(true);
+    await fetch(`/api/appointments/${apt.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "CANCELLED" }),
+    });
+    setLoading(false);
+    setConfirming(false);
+    onCancelled(apt.id);
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-4 transition-colors",
+        compact ? "px-4 py-3" : "px-5 py-4",
+        apt.status === "CANCELLED" && "opacity-60"
+      )}
+    >
+      {/* Time */}
+      <div className="shrink-0 w-14 text-right">
+        <p className="text-sm font-bold text-gray-900">{formatTime(apt.startAt)}</p>
+        <p className="text-xs text-gray-400">{formatTime(apt.endAt)}</p>
+      </div>
+
+      {/* Dot + line */}
+      <div className="shrink-0 flex flex-col items-center gap-1 pt-1.5">
+        <div className="size-1.5 rounded-full bg-indigo-400" />
+        <div className="w-px flex-1 min-h-[28px] bg-gray-200" />
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-start justify-between gap-2 flex-wrap">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-gray-900 truncate">{apt.clientName}</p>
+            <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-gray-400">
+              <span className="flex items-center gap-1">
+                <Phone className="size-3 shrink-0" />
+                {apt.clientPhone}
+              </span>
+              <span className="flex items-center gap-1">
+                <Clock className="size-3 shrink-0" />
+                {apt.service.name}
+                {apt.service.price
+                  ? ` · ${apt.service.price.toLocaleString("fr-FR")} FCFA`
+                  : ""}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className={cn("text-xs font-medium px-2 py-1 rounded-lg border", status.classes)}>
+              {status.label}
+            </span>
+
+            {showCancel && apt.status === "CONFIRMED" && (
+              confirming ? (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs text-gray-400">Annuler ?</span>
+                  <button
+                    onClick={handleCancel}
+                    disabled={loading}
+                    className="text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-60"
+                  >
+                    {loading ? <Loader2 className="size-3 animate-spin" /> : "Oui"}
+                  </button>
+                  <button
+                    onClick={() => setConfirming(false)}
+                    disabled={loading}
+                    className="text-xs text-gray-400 hover:text-gray-600"
+                  >
+                    Non
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setConfirming(true)}
+                  className="text-xs text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1"
+                >
+                  <Ban className="size-3" />
+                  Annuler
+                </button>
+              )
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Dashboard Calendar ────────────────────────────────────────────────────────
+
+function DashboardCalendar({
+  appointments,
+  onCancelled,
+}: {
+  appointments: AppointmentItem[];
+  onCancelled: (id: string) => void;
+}) {
+  const today = new Date();
+  const [viewYear, setViewYear] = useState(today.getFullYear());
+  const [viewMonth, setViewMonth] = useState(today.getMonth());
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+
+  // Build a map: YYYY-MM-DD → appointments[]
+  const byDay: Record<string, AppointmentItem[]> = {};
+  for (const apt of appointments) {
+    if (apt.status === "CANCELLED") continue;
+    const key = dayKey(apt.startAt);
+    if (!byDay[key]) byDay[key] = [];
+    byDay[key].push(apt);
+  }
+
+  const days = getCalendarDays(viewYear, viewMonth);
+  const todayStr = toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
+
+  function prevMonth() {
+    if (viewMonth === 0) { setViewYear(y => y - 1); setViewMonth(11); }
+    else setViewMonth(m => m - 1);
+    setSelectedDay(null);
+  }
+
+  function nextMonth() {
+    if (viewMonth === 11) { setViewYear(y => y + 1); setViewMonth(0); }
+    else setViewMonth(m => m + 1);
+    setSelectedDay(null);
+  }
+
+  const selectedDayApts = selectedDay ? (byDay[selectedDay] ?? []) : [];
+
+  return (
+    <div className="flex flex-col lg:flex-row gap-0">
+      {/* Calendar grid */}
+      <div className="flex-1 p-5">
+        {/* Month nav */}
+        <div className="flex items-center justify-between mb-4">
+          <button
+            onClick={prevMonth}
+            className="size-8 flex items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100 transition-colors"
+          >
+            <ChevronLeft className="size-4" />
+          </button>
+          <p className="text-sm font-semibold text-gray-900">
+            {MONTH_NAMES[viewMonth]} {viewYear}
+          </p>
+          <button
+            onClick={nextMonth}
+            className="size-8 flex items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100 transition-colors"
+          >
+            <ChevronRight className="size-4" />
+          </button>
+        </div>
+
+        {/* Day headers */}
+        <div className="grid grid-cols-7 mb-1">
+          {DAY_NAMES.map((d, i) => (
+            <div key={i} className="text-center text-xs font-medium text-gray-400 py-1.5">
+              {d}
+            </div>
+          ))}
+        </div>
+
+        {/* Day cells */}
+        <div className="grid grid-cols-7 gap-y-1">
+          {days.map((day, i) => {
+            if (!day) return <div key={i} />;
+
+            const dateStr = toDateStr(viewYear, viewMonth, day);
+            const isToday = dateStr === todayStr;
+            const isSelected = dateStr === selectedDay;
+            const aptCount = byDay[dateStr]?.length ?? 0;
+
+            return (
+              <button
+                key={i}
+                onClick={() => setSelectedDay(isSelected ? null : dateStr)}
+                className={cn(
+                  "relative mx-auto w-10 h-10 flex flex-col items-center justify-center rounded-xl text-sm font-medium transition-all",
+                  isSelected
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : isToday
+                    ? "border border-indigo-300 text-indigo-700"
+                    : "text-gray-700 hover:bg-gray-100"
+                )}
+              >
+                <span className={cn("leading-none", aptCount > 0 && !isSelected && "mb-1")}>
+                  {day}
+                </span>
+                {aptCount > 0 && (
+                  <span
+                    className={cn(
+                      "absolute bottom-1 flex items-center justify-center",
+                      aptCount === 1
+                        ? "size-1.5 rounded-full"
+                        : "text-[9px] font-bold leading-none px-1 rounded-full min-w-[14px] h-3.5",
+                      isSelected
+                        ? "bg-white text-indigo-700"
+                        : "bg-indigo-500 text-white"
+                    )}
+                  >
+                    {aptCount === 1 ? "" : aptCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Day detail panel */}
+      <div
+        className={cn(
+          "lg:w-72 lg:border-l lg:border-gray-100 border-t border-gray-100",
+          !selectedDay && "hidden lg:block"
+        )}
+      >
+        {!selectedDay ? (
+          <div className="h-full flex flex-col items-center justify-center text-center p-8 text-gray-400">
+            <Calendar className="size-8 mb-3 opacity-30" />
+            <p className="text-sm">Cliquez sur un jour<br />pour voir les RDV</p>
+          </div>
+        ) : (
+          <div>
+            <div className="px-5 py-4 border-b border-gray-100">
+              <p className="text-sm font-semibold text-gray-900 capitalize">
+                {formatDayLabel(selectedDay + "T12:00:00")}
+              </p>
+              <p className="text-xs text-gray-400 mt-0.5">
+                {selectedDayApts.length === 0
+                  ? "Aucun rendez-vous"
+                  : `${selectedDayApts.length} rendez-vous`}
+              </p>
+            </div>
+
+            {selectedDayApts.length === 0 ? (
+              <div className="flex flex-col items-center justify-center text-center px-6 py-10">
+                <p className="text-sm text-gray-400">Journée libre</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-50">
+                {selectedDayApts
+                  .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime())
+                  .map((apt) => (
+                    <AppointmentRow
+                      key={apt.id}
+                      apt={apt}
+                      onCancelled={onCancelled}
+                      showCancel={new Date(apt.startAt) > new Date()}
+                      compact
+                    />
+                  ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Empty state ───────────────────────────────────────────────────────────────
+
+function EmptyState({
+  icon,
+  title,
+  desc,
+  action,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  desc: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center text-center py-16 px-6">
+      <div className="size-12 rounded-2xl bg-gray-50 flex items-center justify-center mb-3">
+        {icon}
+      </div>
+      <p className="font-semibold text-gray-700">{title}</p>
+      <p className="text-sm text-gray-400 mt-1 max-w-xs">{desc}</p>
+      {action}
+    </div>
+  );
+}
+
+// ─── Main component ────────────────────────────────────────────────────────────
+
+type Tab = "upcoming" | "past" | "calendar";
+
+export function AgendaView({ initialAppointments, userName, slug }: Props) {
+  const [appointments, setAppointments] = useState(initialAppointments);
+  const [tab, setTab] = useState<Tab>("upcoming");
+  const [copied, setCopied] = useState(false);
+
+  const now = new Date();
+
+  const upcoming = appointments
+    .filter((a) => new Date(a.startAt) >= now && a.status !== "CANCELLED")
+    .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
+
+  const past = appointments
+    .filter((a) => new Date(a.startAt) < now || a.status === "CANCELLED")
+    .sort((a, b) => new Date(b.startAt).getTime() - new Date(a.startAt).getTime());
+
+  const thisMonth = appointments.filter((a) => {
+    const d = new Date(a.startAt);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  });
+
+  function handleCancelled(id: string) {
+    setAppointments((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, status: "CANCELLED" } : a))
+    );
+  }
+
+  async function copyLink() {
+    await navigator.clipboard.writeText(`${window.location.origin}/${slug}`);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  // Group upcoming by day
+  const groupedUpcoming: Record<string, AppointmentItem[]> = {};
+  for (const apt of upcoming) {
+    const key = dayKey(apt.startAt);
+    if (!groupedUpcoming[key]) groupedUpcoming[key] = [];
+    groupedUpcoming[key].push(apt);
+  }
+
+  const TABS = [
+    { id: "upcoming" as Tab, label: "À venir",   icon: CalendarDays, count: upcoming.length },
+    { id: "past"     as Tab, label: "Historique", icon: Clock,        count: past.length },
+    { id: "calendar" as Tab, label: "Calendrier", icon: Calendar,     count: null },
+  ];
+
+  return (
+    <div className="space-y-6">
+
+      {/* ── Header ── */}
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-xl font-bold text-gray-900">Bonjour, {userName} 👋</h1>
+          <p className="text-sm text-gray-400 mt-0.5">Voici votre agenda.</p>
+        </div>
+
+        <button
+          onClick={copyLink}
+          className={cn(
+            "inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-sm font-medium transition-all",
+            copied
+              ? "bg-green-50 border-green-200 text-green-700"
+              : "bg-white border-gray-200 text-gray-700 hover:border-indigo-300 hover:text-indigo-700"
+          )}
+        >
+          {copied ? <><Check className="size-4" />Lien copié !</> : <><Copy className="size-4" />Copier mon lien</>}
+        </button>
+      </div>
+
+      {/* ── Stats ── */}
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { label: "À venir",     value: upcoming.length,     color: "text-indigo-600" },
+          { label: "Ce mois-ci",  value: thisMonth.length,    color: "text-violet-600" },
+          { label: "Total RDV",   value: appointments.filter((a) => a.status !== "CANCELLED").length, color: "text-gray-700" },
+        ].map((s) => (
+          <div key={s.label} className="bg-white rounded-2xl border border-gray-100 px-4 py-3.5">
+            <p className={cn("text-2xl font-extrabold", s.color)}>{s.value}</p>
+            <p className="text-xs text-gray-400 mt-0.5 font-medium">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* ── Tabs + content ── */}
+      <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+
+        {/* Tabs */}
+        <div className="flex border-b border-gray-100 px-2 pt-2">
+          {TABS.map(({ id, label, icon: Icon, count }) => (
+            <button
+              key={id}
+              onClick={() => setTab(id)}
+              className={cn(
+                "flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 transition-colors whitespace-nowrap",
+                tab === id
+                  ? "border-indigo-600 text-indigo-600"
+                  : "border-transparent text-gray-500 hover:text-gray-800"
+              )}
+            >
+              <Icon className="size-3.5" />
+              {label}
+              {count !== null && count > 0 && (
+                <span className={cn(
+                  "ml-1 text-xs font-semibold px-1.5 py-0.5 rounded-full",
+                  tab === id ? "bg-indigo-100 text-indigo-700" : "bg-gray-100 text-gray-500"
+                )}>
+                  {count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* ── À venir ── */}
+        {tab === "upcoming" && (
+          Object.keys(groupedUpcoming).length === 0 ? (
+            <EmptyState
+              icon={<CalendarDays className="size-6 text-indigo-400" />}
+              title="Aucun rendez-vous à venir"
+              desc="Partagez votre lien pour recevoir vos premières réservations."
+              action={
+                <button
+                  onClick={copyLink}
+                  className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700 transition-colors"
+                >
+                  <Copy className="size-4" />
+                  Copier mon lien
+                  <ChevronRight className="size-4" />
+                </button>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {Object.entries(groupedUpcoming).map(([key, apts]) => (
+                <div key={key}>
+                  <div className="px-5 py-2 bg-gray-50 border-b border-gray-100">
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide capitalize">
+                      {formatDayLabel(apts[0].startAt)}
+                    </p>
+                  </div>
+                  <div className="divide-y divide-gray-50">
+                    {apts.map((apt) => (
+                      <AppointmentRow key={apt.id} apt={apt} onCancelled={handleCancelled} showCancel />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        )}
+
+        {/* ── Historique ── */}
+        {tab === "past" && (
+          past.length === 0 ? (
+            <EmptyState
+              icon={<Clock className="size-6 text-gray-400" />}
+              title="Aucun historique"
+              desc="Vos rendez-vous passés apparaîtront ici."
+            />
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {past.map((apt) => (
+                <AppointmentRow key={apt.id} apt={apt} onCancelled={handleCancelled} showCancel={false} />
+              ))}
+            </div>
+          )
+        )}
+
+        {/* ── Calendrier ── */}
+        {tab === "calendar" && (
+          <DashboardCalendar appointments={appointments} onCancelled={handleCancelled} />
+        )}
+      </div>
+    </div>
+  );
+}
