@@ -8,7 +8,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
 
   pages: {
-    signIn: "/fr/auth/login",
+    signIn: "/auth/login",
   },
 
   providers: [

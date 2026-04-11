@@ -1,27 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 import { AvailabilityBatchSchema } from "@/lib/validators";
+import {
+  getAvailability,
+  setAvailability,
+} from "@/server/services/availability.service";
 
 export async function GET() {
   const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const availability = await prisma.availability.findMany({
-    where: { userId: session.user.id },
-    orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
-  });
-
+  const availability = await getAvailability(session.user.id);
   return NextResponse.json(availability);
 }
 
 export async function PUT(req: NextRequest) {
   const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json();
   const parsed = AvailabilityBatchSchema.safeParse(body);
@@ -32,16 +27,6 @@ export async function PUT(req: NextRequest) {
     );
   }
 
-  // Replace entire schedule atomically
-  await prisma.$transaction([
-    prisma.availability.deleteMany({ where: { userId: session.user.id } }),
-    prisma.availability.createMany({
-      data: parsed.data.map((rule) => ({
-        ...rule,
-        userId: session.user.id,
-      })),
-    }),
-  ]);
-
+  await setAvailability(session.user.id, parsed.data);
   return NextResponse.json({ ok: true });
 }

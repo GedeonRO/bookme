@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 import { ServiceSchema } from "@/lib/validators";
+import {
+  updateService,
+  deleteService,
+  NotFoundError,
+} from "@/server/services/service.service";
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
   const body = await req.json();
@@ -22,20 +24,15 @@ export async function PATCH(
     );
   }
 
-  // Ensure ownership
-  const service = await prisma.service.findFirst({
-    where: { id, userId: session.user.id },
-  });
-  if (!service) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  try {
+    const updated = await updateService(session.user.id, id, parsed.data);
+    return NextResponse.json(updated);
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    throw err;
   }
-
-  const updated = await prisma.service.update({
-    where: { id },
-    data: parsed.data,
-  });
-
-  return NextResponse.json(updated);
 }
 
 export async function DELETE(
@@ -43,24 +40,17 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
 
-  const service = await prisma.service.findFirst({
-    where: { id, userId: session.user.id },
-  });
-  if (!service) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  try {
+    await deleteService(session.user.id, id);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    throw err;
   }
-
-  // Soft delete — keeps historical appointment data intact
-  await prisma.service.update({
-    where: { id },
-    data: { isActive: false },
-  });
-
-  return NextResponse.json({ ok: true });
 }
