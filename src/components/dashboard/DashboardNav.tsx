@@ -1,62 +1,59 @@
 "use client";
 
-import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
-import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { Menu, Search, Bell } from "lucide-react";
 
-const navItems = (locale: string) => [
-  { label: "appointments", href: `/${locale}/dashboard` },
-  { label: "services", href: `/${locale}/dashboard/services` },
-  { label: "availability", href: `/${locale}/dashboard/availability` },
-  { label: "profile", href: `/${locale}/dashboard/profile` },
-  { label: "share", href: `/${locale}/dashboard/share` },
-];
+type Props = {
+  user: { name: string; email: string };
+  onMenuClick: () => void;
+};
 
-export default function DashboardNav() {
-  const t = useTranslations("dashboard");
-  const locale = useLocale();
-  const pathname = usePathname();
+export function DashboardNav({ user, onMenuClick }: Props) {
+  const [search, setSearch] = useState("");
+
+  const initials = user.name
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
 
   return (
-    <header className="border-b bg-background sticky top-0 z-10">
-      <div className="max-w-2xl mx-auto px-4">
-        {/* Top bar */}
-        <div className="flex items-center justify-between h-14">
-          <span className="font-semibold text-base">BookMe</span>
-          <button
-            onClick={() => signOut({ callbackUrl: `/${locale}/auth/login` })}
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            {locale === "fr" ? "Déconnexion" : "Sign out"}
-          </button>
+    <header className="h-16 bg-white border-b border-gray-100 flex items-center px-4 sm:px-6 gap-4 shrink-0">
+      {/* Hamburger — mobile only */}
+      <button
+        onClick={onMenuClick}
+        className="lg:hidden size-9 flex items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 transition-colors"
+        aria-label="Ouvrir le menu"
+      >
+        <Menu className="size-5" />
+      </button>
+
+      {/* Search */}
+      <div className="flex-1 max-w-sm">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-400 pointer-events-none" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Rechercher un rendez-vous…"
+            className="w-full h-9 pl-9 pr-4 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-indigo-400 focus:bg-white transition-colors"
+          />
         </div>
+      </div>
 
-        {/* Nav tabs — scrollable on mobile */}
-        <nav className="flex gap-1 overflow-x-auto pb-0 -mb-px">
-          {navItems(locale).map(({ label, href }) => {
-            const isActive =
-              label === "appointments"
-                ? pathname === `/${locale}/dashboard`
-                : pathname.startsWith(href);
+      {/* Right */}
+      <div className="ml-auto flex items-center gap-2">
+        <button
+          className="size-9 flex items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100 transition-colors"
+          aria-label="Notifications"
+        >
+          <Bell className="size-4" />
+        </button>
 
-            return (
-              <Link
-                key={label}
-                href={href}
-                className={cn(
-                  "shrink-0 px-3 py-2 text-sm border-b-2 transition-colors",
-                  isActive
-                    ? "border-foreground text-foreground font-medium"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {t(label)}
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="size-9 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
+          <span className="text-xs font-bold text-indigo-700">{initials}</span>
+        </div>
       </div>
     </header>
   );
