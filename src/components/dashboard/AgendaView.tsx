@@ -286,7 +286,7 @@ function DashboardCalendar({
                 key={i}
                 onClick={() => setSelectedDay(isSelected ? null : dateStr)}
                 className={cn(
-                  "relative mx-auto w-10 h-10 flex flex-col items-center justify-center rounded-xl text-sm font-medium transition-all",
+                  "relative mx-auto w-10 h-10 flex items-center justify-center rounded-xl text-sm font-medium transition-all",
                   isSelected
                     ? "bg-indigo-600 text-white shadow-sm"
                     : isToday
@@ -294,22 +294,17 @@ function DashboardCalendar({
                     : "text-gray-700 hover:bg-gray-100"
                 )}
               >
-                <span className={cn("leading-none", aptCount > 0 && !isSelected && "mb-1")}>
-                  {day}
-                </span>
+                {day}
                 {aptCount > 0 && (
                   <span
                     className={cn(
-                      "absolute bottom-1 flex items-center justify-center",
-                      aptCount === 1
-                        ? "size-1.5 rounded-full"
-                        : "text-[9px] font-bold leading-none px-1 rounded-full min-w-[14px] h-3.5",
+                      "absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] flex items-center justify-center text-[10px] font-bold rounded-full px-1 leading-none",
                       isSelected
-                        ? "bg-white text-indigo-700"
+                        ? "bg-white text-indigo-600"
                         : "bg-indigo-500 text-white"
                     )}
                   >
-                    {aptCount === 1 ? "" : aptCount}
+                    {aptCount}
                   </span>
                 )}
               </button>
@@ -439,9 +434,9 @@ export function AgendaView({ initialAppointments, userName, slug }: Props) {
   }
 
   const TABS = [
-    { id: "upcoming" as Tab, label: "À venir",   icon: CalendarDays, count: upcoming.length },
-    { id: "past"     as Tab, label: "Historique", icon: Clock,        count: past.length },
-    { id: "calendar" as Tab, label: "Calendrier", icon: Calendar,     count: null },
+    { id: "upcoming"  as Tab, label: "À venir",    icon: CalendarDays, count: upcoming.length },
+    { id: "calendar"  as Tab, label: "Calendrier",  icon: Calendar,     count: null },
+    { id: "past"      as Tab, label: "Historique",  icon: Clock,        count: past.length },
   ];
 
   return (

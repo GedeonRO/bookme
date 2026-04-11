@@ -53,7 +53,7 @@ export default async function PublicBookingPage({ params }: Props) {
 
       {/* Profile header */}
       <div className="bg-white border-b border-gray-100">
-        <div className="max-w-lg mx-auto px-4 py-6">
+        <div className="max-w-4xl mx-auto px-4 py-6">
           <div className="flex items-center gap-4">
             <div className="size-16 rounded-2xl bg-indigo-100 flex items-center justify-center shrink-0 text-indigo-700 font-bold text-xl overflow-hidden">
               {profile.photoUrl ? (
@@ -87,7 +87,7 @@ export default async function PublicBookingPage({ params }: Props) {
       </div>
 
       {/* Booking flow */}
-      <div className="max-w-lg mx-auto px-4 pt-6">
+      <div className="max-w-4xl mx-auto px-4 pt-6">
         <BookingFlow profile={profile} />
       </div>
 
