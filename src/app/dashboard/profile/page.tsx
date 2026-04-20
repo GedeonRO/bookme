@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CheckCircle2, Loader2, Camera } from "lucide-react";
 import { CardSkeleton } from "@/components/ui/skeleton";
+import Image from "next/image";
 
 type ProfileForm = {
   name: string;
@@ -10,6 +11,7 @@ type ProfileForm = {
   phone: string;
   bio: string;
   category: string;
+  photoUrl: string;
 };
 
 const CATEGORIES = ["Coiffure", "Nail art", "Barbier", "Maquillage", "Massage", "Autre"];
@@ -20,12 +22,14 @@ const labelClass = "text-sm font-medium text-gray-700";
 
 export default function ProfilePage() {
   const [form, setForm] = useState<ProfileForm>({
-    name: "", slug: "", phone: "", bio: "", category: "",
+    name: "", slug: "", phone: "", bio: "", category: "", photoUrl: "",
   });
   const [initialLoad, setInitialLoad] = useState(true);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [saved, setSaved] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetch("/api/profile")
@@ -37,10 +41,23 @@ export default function ProfilePage() {
           phone: data.phone ?? "",
           bio: data.bio ?? "",
           category: data.category ?? "",
+          photoUrl: data.photoUrl ?? "",
         });
         setInitialLoad(false);
       });
   }, []);
+
+  async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPhoto(true);
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch("/api/upload", { method: "POST", body: fd });
+    const data = await res.json();
+    if (data.url) setForm((f) => ({ ...f, photoUrl: data.url }));
+    setUploadingPhoto(false);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -75,6 +92,58 @@ export default function ProfilePage() {
       </div>
 
       <form onSubmit={handleSubmit} className="px-5 py-5 space-y-4">
+        {/* Photo upload */}
+        <div className="flex items-center gap-4">
+          <div className="relative shrink-0">
+            <div className="size-20 rounded-2xl bg-indigo-50 overflow-hidden">
+              {form.photoUrl ? (
+                <Image
+                  src={form.photoUrl}
+                  alt="Photo de profil"
+                  width={80}
+                  height={80}
+                  className="object-cover w-full h-full"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-indigo-300">
+                  <Camera className="size-8" />
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingPhoto}
+              className="absolute -bottom-1.5 -right-1.5 size-7 rounded-full bg-indigo-600 hover:bg-indigo-700 flex items-center justify-center text-white shadow-sm transition-colors disabled:opacity-60"
+            >
+              {uploadingPhoto ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Camera className="size-3.5" />
+              )}
+            </button>
+          </div>
+          <div>
+            <p className="text-sm font-medium text-gray-700">Photo de profil</p>
+            <p className="text-xs text-gray-400 mt-0.5">JPG, PNG · max 5 Mo</p>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingPhoto}
+              className="mt-1.5 text-xs text-indigo-600 hover:text-indigo-700 font-medium transition-colors disabled:opacity-60"
+            >
+              {uploadingPhoto ? "Envoi en cours…" : "Changer la photo"}
+            </button>
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handlePhotoUpload}
+          />
+        </div>
+
         <div className="space-y-1.5">
           <label className={labelClass}>Nom affiché</label>
           <input

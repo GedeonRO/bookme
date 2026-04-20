@@ -13,6 +13,7 @@ export const ProfileUpdateSchema = z.object({
   bio: z.string().max(300).optional(),
   category: z.string().max(50).optional(),
   slug: SlugUpdateSchema.shape.slug,
+  photoUrl: z.string().url().optional().or(z.literal("")),
 });
 
 export type ProfileUpdateInput = z.infer<typeof ProfileUpdateSchema>;
@@ -66,6 +67,6 @@ export async function updateProfile(userId: string, data: ProfileUpdateInput) {
   return prisma.user.update({
     where: { id: userId },
     data,
-    select: { name: true, slug: true, phone: true, bio: true, category: true },
+    select: { name: true, slug: true, phone: true, bio: true, category: true, photoUrl: true },
   });
 }

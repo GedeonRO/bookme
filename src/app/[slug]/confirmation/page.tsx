@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getAppointmentById } from "@/server/services/booking.service";
-import { CheckCircle2, Calendar, Clock, User, MessageCircle, CalendarCheck, ArrowLeft } from "lucide-react";
+import { CheckCircle2, Calendar, Clock, User, MessageCircle, CalendarCheck, ArrowLeft, CalendarPlus } from "lucide-react";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -119,9 +119,18 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
           </div>
         </div>
 
+        <a
+          href={`/api/appointments/${appointment.id}/ics`}
+          download="rdv-bookme.ics"
+          className="mt-5 w-full h-11 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition-colors"
+        >
+          <CalendarPlus className="size-4" />
+          Ajouter à mon calendrier
+        </a>
+
         <Link
           href={`/${slug}`}
-          className="mt-5 w-full h-11 flex items-center justify-center gap-2 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 font-semibold rounded-xl text-sm transition-colors"
+          className="mt-3 w-full h-11 flex items-center justify-center gap-2 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 font-semibold rounded-xl text-sm transition-colors"
         >
           <ArrowLeft className="size-4" />
           Prendre un autre rendez-vous

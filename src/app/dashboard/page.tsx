@@ -29,6 +29,7 @@ export default async function DashboardPage() {
     endAt: a.endAt.toISOString(),
     status: a.status,
     notes: a.notes,
+    serviceId: a.serviceId,
     service: {
       name: a.service.name,
       durationMin: a.service.durationMin,

@@ -99,6 +99,28 @@ export async function notifyCancellation(
   await sendWhatsApp(apt.clientPhone, lines.join("\n"));
 }
 
+export async function notifyModification(apt: NotificationAppointment): Promise<void> {
+  const date = formatDate(apt.startAt);
+  const start = formatTime(apt.startAt);
+  const end = formatTime(apt.endAt);
+  const baseUrl = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL ?? "";
+
+  const msg = [
+    `Bonjour ${apt.clientName} 👋`,
+    ``,
+    `Votre rendez-vous chez *${apt.user.name}* a été modifié ✏️`,
+    ``,
+    `📅 Nouvelle date : ${date}`,
+    `⏰ ${start} – ${end}`,
+    `💼 ${apt.service.name}`,
+    ``,
+    `Modifier ou annuler : ${baseUrl}/${apt.user.slug}`,
+    `_BookMe_`,
+  ].join("\n");
+
+  await sendWhatsApp(apt.clientPhone, msg);
+}
+
 export async function notifyReminder(apt: NotificationAppointment): Promise<void> {
   const start = formatTime(apt.startAt);
   const end = formatTime(apt.endAt);

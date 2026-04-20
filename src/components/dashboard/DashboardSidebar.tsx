@@ -15,14 +15,16 @@ import {
   X,
   Building2,
   Palette,
+  Ban,
 } from "lucide-react";
 
 const NAV_MAIN = [
-  { label: "Rendez-vous",    href: "/dashboard",              icon: CalendarDays },
-  { label: "Services",       href: "/dashboard/services",     icon: Wrench },
-  { label: "Disponibilités", href: "/dashboard/availability", icon: Clock },
-  { label: "Profil",         href: "/dashboard/profile",      icon: User },
-  { label: "Partager",       href: "/dashboard/share",        icon: Share2 },
+  { label: "Rendez-vous",       href: "/dashboard",                   icon: CalendarDays },
+  { label: "Services",          href: "/dashboard/services",          icon: Wrench },
+  { label: "Disponibilités",    href: "/dashboard/availability",      icon: Clock },
+  { label: "Créneaux bloqués",  href: "/dashboard/blocked-slots",     icon: Ban },
+  { label: "Profil",            href: "/dashboard/profile",           icon: User },
+  { label: "Partager",          href: "/dashboard/share",             icon: Share2 },
 ];
 
 const NAV_ENTREPRISE = [

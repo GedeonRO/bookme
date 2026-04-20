@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   CalendarDays,
   Clock,
@@ -12,6 +12,7 @@ import {
   ChevronRight,
   ChevronLeft,
   Calendar,
+  Pencil,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,7 @@ export type AppointmentItem = {
   endAt: string;
   status: "CONFIRMED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
   notes: string | null;
+  serviceId: string;
   service: {
     name: string;
     durationMin: number;
@@ -35,6 +37,128 @@ type Props = {
   userName: string;
   slug: string;
 };
+
+// ─── Edit panel ───────────────────────────────────────────────────────────────
+
+function EditPanel({
+  apt,
+  slug,
+  onUpdated,
+  onClose,
+}: {
+  apt: AppointmentItem;
+  slug: string;
+  onUpdated: (id: string, newStart: string, newEnd: string) => void;
+  onClose: () => void;
+}) {
+  const todayStr = new Date().toISOString().split("T")[0];
+  const [date, setDate] = useState(apt.startAt.split("T")[0]);
+  const [slots, setSlots] = useState<string[]>([]);
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!date) return;
+    setLoadingSlots(true);
+    setSelectedSlot(null);
+    fetch(`/api/book/${slug}/slots?serviceId=${apt.serviceId}&date=${date}`)
+      .then((r) => r.json())
+      .then((data: string[]) => setSlots(data))
+      .catch(() => setSlots([]))
+      .finally(() => setLoadingSlots(false));
+  }, [date, slug, apt.serviceId]);
+
+  async function handleSave() {
+    if (!selectedSlot) return;
+    setSaving(true);
+    setError(null);
+
+    const startAt = new Date(`${date}T${selectedSlot}:00Z`).toISOString();
+    const res = await fetch(`/api/appointments/${apt.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ startAt }),
+    });
+
+    if (!res.ok) {
+      const d = await res.json();
+      setError(d.error ?? "Erreur");
+      setSaving(false);
+      return;
+    }
+
+    const updated = await res.json();
+    onUpdated(apt.id, updated.startAt, updated.endAt);
+    onClose();
+  }
+
+  return (
+    <div className="mt-3 ml-[4.5rem] rounded-xl border border-indigo-100 bg-indigo-50 p-3 space-y-3">
+      <p className="text-xs font-semibold text-indigo-700">Modifier le rendez-vous</p>
+
+      <div className="space-y-1">
+        <p className="text-xs text-indigo-600 font-medium">Nouvelle date</p>
+        <input
+          type="date"
+          value={date}
+          min={todayStr}
+          onChange={(e) => setDate(e.target.value)}
+          className="h-9 rounded-lg border border-indigo-200 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-colors"
+        />
+      </div>
+
+      {date && (
+        <div className="space-y-1">
+          <p className="text-xs text-indigo-600 font-medium">Créneau disponible</p>
+          {loadingSlots ? (
+            <p className="text-xs text-indigo-400">Chargement…</p>
+          ) : slots.length === 0 ? (
+            <p className="text-xs text-indigo-400">Aucun créneau disponible ce jour.</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {slots.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setSelectedSlot(s)}
+                  className={cn(
+                    "text-xs font-medium px-2.5 py-1.5 rounded-lg border transition-colors",
+                    selectedSlot === s
+                      ? "bg-indigo-600 text-white border-indigo-600"
+                      : "bg-white text-indigo-700 border-indigo-200 hover:border-indigo-400"
+                  )}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {error && <p className="text-xs text-red-600">{error}</p>}
+
+      <div className="flex items-center gap-2">
+        <button
+          onClick={handleSave}
+          disabled={!selectedSlot || saving}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg disabled:opacity-50 transition-colors"
+        >
+          {saving ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}
+          Confirmer
+        </button>
+        <button
+          onClick={onClose}
+          disabled={saving}
+          className="text-xs text-indigo-500 hover:text-indigo-700 transition-colors"
+        >
+          Annuler
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -93,16 +217,20 @@ const STATUS_CONFIG = {
 
 function AppointmentRow({
   apt,
+  slug,
   onCancelled,
+  onUpdated,
   showCancel,
   compact = false,
 }: {
   apt: AppointmentItem;
+  slug: string;
   onCancelled: (id: string) => void;
+  onUpdated: (id: string, newStart: string, newEnd: string) => void;
   showCancel: boolean;
   compact?: boolean;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const [mode, setMode] = useState<"idle" | "cancel" | "edit">("idle");
   const [motif, setMotif] = useState("");
   const [loading, setLoading] = useState(false);
   const status = STATUS_CONFIG[apt.status];
@@ -115,14 +243,9 @@ function AppointmentRow({
       body: JSON.stringify({ status: "CANCELLED", motif: motif.trim() || undefined }),
     });
     setLoading(false);
-    setConfirming(false);
+    setMode("idle");
     setMotif("");
     onCancelled(apt.id);
-  }
-
-  function handleStartConfirm() {
-    setMotif("");
-    setConfirming(true);
   }
 
   return (
@@ -171,22 +294,41 @@ function AppointmentRow({
                 {status.label}
               </span>
 
-              {showCancel && apt.status === "CONFIRMED" && !confirming && (
-                <button
-                  onClick={handleStartConfirm}
-                  className="text-xs text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1"
-                >
-                  <Ban className="size-3" />
-                  Annuler
-                </button>
+              {showCancel && apt.status === "CONFIRMED" && mode === "idle" && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => setMode("edit")}
+                    className="text-xs text-gray-400 hover:text-indigo-500 transition-colors flex items-center gap-1"
+                  >
+                    <Pencil className="size-3" />
+                    Modifier
+                  </button>
+                  <button
+                    onClick={() => { setMotif(""); setMode("cancel"); }}
+                    className="text-xs text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1"
+                  >
+                    <Ban className="size-3" />
+                    Annuler
+                  </button>
+                </div>
               )}
             </div>
           </div>
         </div>
       </div>
 
+      {/* Panneau modification */}
+      {mode === "edit" && (
+        <EditPanel
+          apt={apt}
+          slug={slug}
+          onUpdated={onUpdated}
+          onClose={() => setMode("idle")}
+        />
+      )}
+
       {/* Panneau de confirmation d'annulation */}
-      {confirming && (
+      {mode === "cancel" && (
         <div className="mt-3 ml-[4.5rem] rounded-xl border border-red-100 bg-red-50 p-3 space-y-2.5">
           <p className="text-xs font-semibold text-red-700">Annuler ce rendez-vous ?</p>
           <textarea
@@ -210,7 +352,7 @@ function AppointmentRow({
               Confirmer l&apos;annulation
             </button>
             <button
-              onClick={() => { setConfirming(false); setMotif(""); }}
+              onClick={() => { setMode("idle"); setMotif(""); }}
               disabled={loading}
               className="text-xs text-gray-500 hover:text-gray-700 transition-colors"
             >
@@ -227,10 +369,14 @@ function AppointmentRow({
 
 function DashboardCalendar({
   appointments,
+  slug,
   onCancelled,
+  onUpdated,
 }: {
   appointments: AppointmentItem[];
+  slug: string;
   onCancelled: (id: string) => void;
+  onUpdated: (id: string, newStart: string, newEnd: string) => void;
 }) {
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
@@ -374,7 +520,9 @@ function DashboardCalendar({
                     <AppointmentRow
                       key={apt.id}
                       apt={apt}
+                      slug={slug}
                       onCancelled={onCancelled}
+                      onUpdated={onUpdated}
                       showCancel={new Date(apt.startAt) > new Date()}
                       compact
                     />
@@ -444,6 +592,12 @@ export function AgendaView({ initialAppointments, userName, slug }: Props) {
   function handleCancelled(id: string) {
     setAppointments((prev) =>
       prev.map((a) => (a.id === id ? { ...a, status: "CANCELLED" } : a))
+    );
+  }
+
+  function handleUpdated(id: string, newStart: string, newEnd: string) {
+    setAppointments((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, startAt: newStart, endAt: newEnd } : a))
     );
   }
 
@@ -564,7 +718,7 @@ export function AgendaView({ initialAppointments, userName, slug }: Props) {
                   </div>
                   <div className="divide-y divide-gray-50">
                     {apts.map((apt) => (
-                      <AppointmentRow key={apt.id} apt={apt} onCancelled={handleCancelled} showCancel />
+                      <AppointmentRow key={apt.id} apt={apt} slug={slug} onCancelled={handleCancelled} onUpdated={handleUpdated} showCancel />
                     ))}
                   </div>
                 </div>
@@ -584,7 +738,7 @@ export function AgendaView({ initialAppointments, userName, slug }: Props) {
           ) : (
             <div className="divide-y divide-gray-100">
               {past.map((apt) => (
-                <AppointmentRow key={apt.id} apt={apt} onCancelled={handleCancelled} showCancel={false} />
+                <AppointmentRow key={apt.id} apt={apt} slug={slug} onCancelled={handleCancelled} onUpdated={handleUpdated} showCancel={false} />
               ))}
             </div>
           )
@@ -601,7 +755,7 @@ export function AgendaView({ initialAppointments, userName, slug }: Props) {
           ) : (
             <div className="divide-y divide-gray-100">
               {cancelled.map((apt) => (
-                <AppointmentRow key={apt.id} apt={apt} onCancelled={handleCancelled} showCancel={false} />
+                <AppointmentRow key={apt.id} apt={apt} slug={slug} onCancelled={handleCancelled} onUpdated={handleUpdated} showCancel={false} />
               ))}
             </div>
           )
@@ -609,7 +763,7 @@ export function AgendaView({ initialAppointments, userName, slug }: Props) {
 
         {/* ── Calendrier ── */}
         {tab === "calendar" && (
-          <DashboardCalendar appointments={appointments} onCancelled={handleCancelled} />
+          <DashboardCalendar appointments={appointments} slug={slug} onCancelled={handleCancelled} onUpdated={handleUpdated} />
         )}
       </div>
     </div>
