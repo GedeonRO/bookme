@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
+import { CardSkeleton } from "@/components/ui/skeleton";
 
 const DAYS = [
   { value: 1, label: "Lundi" },
@@ -24,6 +25,7 @@ export default function AvailabilityPage() {
   const [schedule, setSchedule] = useState<Record<number, Rule | null>>(
     Object.fromEntries(DAYS.map((d) => [d.value, null]))
   );
+  const [initialLoad, setInitialLoad] = useState(true);
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -36,6 +38,7 @@ export default function AvailabilityPage() {
         );
         data.forEach((rule) => { map[rule.dayOfWeek] = rule; });
         setSchedule(map);
+        setInitialLoad(false);
       });
   }, []);
 
@@ -67,6 +70,8 @@ export default function AvailabilityPage() {
     if (res.ok) setSaved(true);
     setLoading(false);
   }
+
+  if (initialLoad) return <CardSkeleton rows={7} />;
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">

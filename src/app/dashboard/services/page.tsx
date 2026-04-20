@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Plus, Trash2, Clock, Banknote, Users, Loader2 } from "lucide-react";
+import { ListSkeleton } from "@/components/ui/skeleton";
 
 type Service = {
   id: string;
@@ -20,6 +21,7 @@ const labelClass = "text-sm font-medium text-gray-700";
 
 export default function ServicesPage() {
   const [services, setServices] = useState<Service[]>([]);
+  const [initialLoad, setInitialLoad] = useState(true);
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(false);
@@ -30,6 +32,7 @@ export default function ServicesPage() {
     const res = await fetch("/api/services");
     const data: Service[] = await res.json();
     setServices(data.filter((s) => s.isActive));
+    setInitialLoad(false);
   }
 
   async function handleAdd(e: React.FormEvent) {
@@ -61,6 +64,22 @@ export default function ServicesPage() {
   async function handleDelete(id: string) {
     await fetch(`/api/services/${id}`, { method: "DELETE" });
     await loadServices();
+  }
+
+  if (initialLoad) {
+    return (
+      <div className="space-y-6">
+        <ListSkeleton rows={3} />
+        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100 h-14" />
+          <div className="px-5 py-5 space-y-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-10 animate-pulse rounded-xl bg-gray-100" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

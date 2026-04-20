@@ -120,6 +120,9 @@ export default function LandingPage() {
             <a href="#comment-ca-marche" className="hover:text-gray-900 transition-colors">
               Comment ça marche
             </a>
+            <a href="#tarifs" className="hover:text-gray-900 transition-colors">
+              Tarifs
+            </a>
             <a href="#temoignages" className="hover:text-gray-900 transition-colors">
               Témoignages
             </a>
@@ -166,7 +169,7 @@ export default function LandingPage() {
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] mb-6">
                 Vos clients réservent.{" "}
                 <span className="text-indigo-600">Vous gérez.</span>
-                <br className="hidden sm:block" /> Zéro WhatsApp.
+                <br className="hidden sm:block" /> En toute simplicité.
               </h1>
 
               <p className="text-lg sm:text-xl text-gray-500 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
@@ -419,6 +422,121 @@ export default function LandingPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Pricing ── */}
+      <section id="tarifs" className="py-24 max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="text-center mb-16">
+          <p className="text-sm font-semibold text-indigo-600 uppercase tracking-widest mb-3">Tarifs</p>
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+            Un plan pour chaque étape
+          </h2>
+          <p className="mt-4 text-gray-500 text-lg max-w-xl mx-auto">
+            Commencez gratuitement, évoluez quand vous êtes prêt.
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-6">
+          {/* Starter */}
+          <div className="bg-white rounded-2xl border border-gray-200 p-7 flex flex-col">
+            <div className="mb-5">
+              <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-1">Starter</p>
+              <p className="text-4xl font-extrabold text-gray-900">Gratuit</p>
+              <p className="text-sm text-gray-400 mt-1">Pour démarrer sans risque</p>
+            </div>
+            <ul className="space-y-3 text-sm text-gray-600 flex-1 mb-7">
+              {[
+                "50 RDV / mois",
+                "3 services",
+                "Page de réservation",
+                "Notifications WhatsApp",
+                "QR code",
+              ].map((f) => (
+                <li key={f} className="flex items-center gap-2">
+                  <CheckCircle2 className="size-4 text-green-500 shrink-0" />
+                  {f}
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/auth/register"
+              className="w-full h-11 flex items-center justify-center rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors"
+            >
+              Commencer gratuitement
+            </Link>
+          </div>
+
+          {/* Pro */}
+          <div className="bg-indigo-600 rounded-2xl p-7 flex flex-col relative overflow-hidden shadow-xl shadow-indigo-200">
+            <div className="absolute top-5 right-5">
+              <span className="text-xs font-bold bg-white/20 text-white px-2.5 py-1 rounded-full">
+                Populaire
+              </span>
+            </div>
+            <div className="mb-5">
+              <p className="text-sm font-semibold text-indigo-200 uppercase tracking-wide mb-1">Pro</p>
+              <div className="flex items-end gap-1">
+                <p className="text-4xl font-extrabold text-white">4 900</p>
+                <p className="text-indigo-200 mb-1 text-sm">FCFA / mois</p>
+              </div>
+              <p className="text-sm text-indigo-200 mt-1">Pour les pros qui veulent évoluer</p>
+            </div>
+            <ul className="space-y-3 text-sm text-indigo-100 flex-1 mb-7">
+              {[
+                "RDV illimités",
+                "Services illimités",
+                "Personnalisation de la page",
+                "Logo et couleur de marque",
+                "Rappels WhatsApp automatiques",
+                "Support prioritaire",
+              ].map((f) => (
+                <li key={f} className="flex items-center gap-2">
+                  <CheckCircle2 className="size-4 text-white/80 shrink-0" />
+                  {f}
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/auth/register"
+              className="w-full h-11 flex items-center justify-center rounded-xl bg-white text-indigo-600 text-sm font-bold hover:bg-indigo-50 transition-colors"
+            >
+              Choisir Pro
+            </Link>
+          </div>
+
+          {/* Business */}
+          <div className="bg-white rounded-2xl border border-gray-200 p-7 flex flex-col">
+            <div className="mb-5">
+              <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-1">Business</p>
+              <div className="flex items-end gap-1">
+                <p className="text-4xl font-extrabold text-gray-900">14 900</p>
+                <p className="text-gray-400 mb-1 text-sm">FCFA / mois</p>
+              </div>
+              <p className="text-sm text-gray-400 mt-1">Pour les équipes et grandes structures</p>
+            </div>
+            <ul className="space-y-3 text-sm text-gray-600 flex-1 mb-7">
+              {[
+                "Tout le plan Pro",
+                "Galerie photos",
+                "Plusieurs collaborateurs",
+                "Statistiques avancées",
+                "Domaine personnalisé (bientôt)",
+                "Support dédié",
+              ].map((f) => (
+                <li key={f} className="flex items-center gap-2">
+                  <CheckCircle2 className="size-4 text-green-500 shrink-0" />
+                  {f}
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/auth/register"
+              className="w-full h-11 flex items-center justify-center rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors"
+            >
+              Choisir Business
+            </Link>
           </div>
         </div>
       </section>

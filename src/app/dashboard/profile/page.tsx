@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
+import { CardSkeleton } from "@/components/ui/skeleton";
 
 type ProfileForm = {
   name: string;
@@ -21,6 +22,7 @@ export default function ProfilePage() {
   const [form, setForm] = useState<ProfileForm>({
     name: "", slug: "", phone: "", bio: "", category: "",
   });
+  const [initialLoad, setInitialLoad] = useState(true);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -28,15 +30,16 @@ export default function ProfilePage() {
   useEffect(() => {
     fetch("/api/profile")
       .then((r) => r.json())
-      .then((data) =>
+      .then((data) => {
         setForm({
           name: data.name ?? "",
           slug: data.slug ?? "",
           phone: data.phone ?? "",
           bio: data.bio ?? "",
           category: data.category ?? "",
-        })
-      );
+        });
+        setInitialLoad(false);
+      });
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -59,6 +62,8 @@ export default function ProfilePage() {
     }
     setLoading(false);
   }
+
+  if (initialLoad) return <CardSkeleton rows={5} />;
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">

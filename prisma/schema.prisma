@@ -10,6 +10,12 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+enum Plan {
+  FREE
+  PRO
+  BUSINESS
+}
+
 model User {
   id                 String   @id @default(cuid())
   email              String   @unique
@@ -23,6 +29,11 @@ model User {
   timezone           String   @default("Africa/Lome")
   locale             String   @default("fr")
   rejectionWindowMin Int      @default(30)
+  plan               Plan     @default(FREE)
+  logoUrl            String?
+  coverUrl           String?
+  brandColor         String?
+  galleryUrls        String[]
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 

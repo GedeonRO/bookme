@@ -48,11 +48,11 @@
 
 | Fonctionnalité | Statut | Notes |
 |----------------|--------|-------|
-| Notification WhatsApp entrepreneur (nouvelle réservation) | ❌ À faire | Twilio ou Meta Cloud API |
-| Notification WhatsApp client (confirmation) | ❌ À faire | Template pré-approuvé |
-| Rappel automatique J-1 (client) | ❌ À faire | Nécessite un job cron |
+| Notification WhatsApp entrepreneur (nouvelle réservation) | ✅ Fait | `notification.service.ts` + Meta Cloud API |
+| Notification WhatsApp client (confirmation) | ✅ Fait | Envoi message libre (templates en attente d'approbation) |
+| Rappel automatique J-1 (client) | ✅ Fait | `api/cron/reminders/route.ts` |
 | Rappel H-2 client | ❌ À faire | MVP+ selon CdC |
-| Notification annulation (client + entrepreneur) | ❌ À faire | — |
+| Notification annulation (client + entrepreneur) | ✅ Fait | `notifyCancellation()` avec motif optionnel |
 | Notification modification RDV (client) | ❌ À faire | — |
 | Fallback SMS si WhatsApp indisponible | ❌ À faire | Twilio SMS |
 | Champs DB pour traçabilité (`confirmationSentAt`, `reminderSentAt`) | ✅ Fait | Déjà dans le schéma Prisma |
@@ -64,9 +64,9 @@
 | Fonctionnalité | Statut | Notes |
 |----------------|--------|-------|
 | Export ICS (bouton "Ajouter à mon calendrier") | ❌ À faire | Sur la page de confirmation client |
-| Génération QR code à partir du lien entrepreneur | ❌ À faire | `qrcode.react` suggéré dans le CdC |
-| Téléchargement QR code en PNG | ❌ À faire | Depuis le dashboard |
-| Page dashboard `/dashboard/partage` (lien + QR code) | ❌ À faire | Route prévue dans le CdC |
+| Génération QR code à partir du lien entrepreneur | ✅ Fait | `dashboard/share/page.tsx` via api.qrserver.com |
+| Téléchargement QR code en PNG | ✅ Fait | Bouton télécharger sur la page partage |
+| Page dashboard `/dashboard/share` (lien + QR code) | ✅ Fait | `app/dashboard/share/page.tsx` |
 
 ---
 
@@ -124,8 +124,8 @@
 | Phase | Priorité | Statut global |
 |-------|----------|---------------|
 | Phase 1 — Core | MVP obligatoire | 🔶 ~85% fait |
-| Phase 2 — Notifications | MVP obligatoire | ❌ 0% |
-| Phase 3 — Calendrier & QR | MVP obligatoire | ❌ 0% |
+| Phase 2 — Notifications | MVP obligatoire | 🔶 ~75% fait |
+| Phase 3 — Calendrier & QR | MVP obligatoire | 🔶 ~75% fait |
 | Phase 4 — Dashboard complet | MVP obligatoire | 🔶 ~60% fait |
 | Phase 5 — Google Calendar | MVP+ | ❌ 0% |
 | Phase 6 — Statistiques | MVP+ | ❌ 0% |

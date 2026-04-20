@@ -415,7 +415,7 @@ function EmptyState({
 
 // ─── Main component ────────────────────────────────────────────────────────────
 
-type Tab = "upcoming" | "past" | "calendar";
+type Tab = "upcoming" | "past" | "cancelled" | "calendar";
 
 export function AgendaView({ initialAppointments, userName, slug }: Props) {
   const [appointments, setAppointments] = useState(initialAppointments);
@@ -429,7 +429,11 @@ export function AgendaView({ initialAppointments, userName, slug }: Props) {
     .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
 
   const past = appointments
-    .filter((a) => new Date(a.startAt) < now || a.status === "CANCELLED")
+    .filter((a) => new Date(a.startAt) < now && a.status !== "CANCELLED")
+    .sort((a, b) => new Date(b.startAt).getTime() - new Date(a.startAt).getTime());
+
+  const cancelled = appointments
+    .filter((a) => a.status === "CANCELLED")
     .sort((a, b) => new Date(b.startAt).getTime() - new Date(a.startAt).getTime());
 
   const thisMonth = appointments.filter((a) => {
@@ -458,9 +462,10 @@ export function AgendaView({ initialAppointments, userName, slug }: Props) {
   }
 
   const TABS = [
-    { id: "upcoming"  as Tab, label: "À venir",    icon: CalendarDays, count: upcoming.length },
-    { id: "calendar"  as Tab, label: "Calendrier",  icon: Calendar,     count: null },
-    { id: "past"      as Tab, label: "Historique",  icon: Clock,        count: past.length },
+    { id: "upcoming"   as Tab, label: "À venir",   icon: CalendarDays, count: upcoming.length },
+    { id: "calendar"   as Tab, label: "Calendrier", icon: Calendar,     count: null },
+    { id: "past"       as Tab, label: "Historique", icon: Clock,        count: past.length },
+    { id: "cancelled"  as Tab, label: "Annulés",    icon: Ban,          count: cancelled.length },
   ];
 
   return (
@@ -579,6 +584,23 @@ export function AgendaView({ initialAppointments, userName, slug }: Props) {
           ) : (
             <div className="divide-y divide-gray-100">
               {past.map((apt) => (
+                <AppointmentRow key={apt.id} apt={apt} onCancelled={handleCancelled} showCancel={false} />
+              ))}
+            </div>
+          )
+        )}
+
+        {/* ── Annulés ── */}
+        {tab === "cancelled" && (
+          cancelled.length === 0 ? (
+            <EmptyState
+              icon={<Ban className="size-6 text-gray-400" />}
+              title="Aucun rendez-vous annulé"
+              desc="Les rendez-vous annulés apparaîtront ici."
+            />
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {cancelled.map((apt) => (
                 <AppointmentRow key={apt.id} apt={apt} onCancelled={handleCancelled} showCancel={false} />
               ))}
             </div>
