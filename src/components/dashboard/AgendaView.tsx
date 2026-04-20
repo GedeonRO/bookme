@@ -103,6 +103,7 @@ function AppointmentRow({
   compact?: boolean;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [motif, setMotif] = useState("");
   const [loading, setLoading] = useState(false);
   const status = STATUS_CONFIG[apt.status];
 
@@ -111,90 +112,113 @@ function AppointmentRow({
     await fetch(`/api/appointments/${apt.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "CANCELLED" }),
+      body: JSON.stringify({ status: "CANCELLED", motif: motif.trim() || undefined }),
     });
     setLoading(false);
     setConfirming(false);
+    setMotif("");
     onCancelled(apt.id);
+  }
+
+  function handleStartConfirm() {
+    setMotif("");
+    setConfirming(true);
   }
 
   return (
     <div
       className={cn(
-        "flex items-start gap-4 transition-colors",
+        "flex flex-col transition-colors",
         compact ? "px-4 py-3" : "px-5 py-4",
         apt.status === "CANCELLED" && "opacity-60"
       )}
     >
-      {/* Time */}
-      <div className="shrink-0 w-14 text-right">
-        <p className="text-sm font-bold text-gray-900">{formatTime(apt.startAt)}</p>
-        <p className="text-xs text-gray-400">{formatTime(apt.endAt)}</p>
-      </div>
+      <div className="flex items-start gap-4">
+        {/* Time */}
+        <div className="shrink-0 w-14 text-right">
+          <p className="text-sm font-bold text-gray-900">{formatTime(apt.startAt)}</p>
+          <p className="text-xs text-gray-400">{formatTime(apt.endAt)}</p>
+        </div>
 
-      {/* Dot + line */}
-      <div className="shrink-0 flex flex-col items-center gap-1 pt-1.5">
-        <div className="size-1.5 rounded-full bg-indigo-400" />
-        <div className="w-px flex-1 min-h-[28px] bg-gray-200" />
-      </div>
+        {/* Dot + line */}
+        <div className="shrink-0 flex flex-col items-center gap-1 pt-1.5">
+          <div className="size-1.5 rounded-full bg-indigo-400" />
+          <div className="w-px flex-1 min-h-[28px] bg-gray-200" />
+        </div>
 
-      {/* Content */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-start justify-between gap-2 flex-wrap">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-gray-900 truncate">{apt.clientName}</p>
-            <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-gray-400">
-              <span className="flex items-center gap-1">
-                <Phone className="size-3 shrink-0" />
-                {apt.clientPhone}
-              </span>
-              <span className="flex items-center gap-1">
-                <Clock className="size-3 shrink-0" />
-                {apt.service.name}
-                {apt.service.price
-                  ? ` · ${apt.service.price.toLocaleString("fr-FR")} FCFA`
-                  : ""}
-              </span>
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-2 flex-wrap">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-gray-900 truncate">{apt.clientName}</p>
+              <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-gray-400">
+                <span className="flex items-center gap-1">
+                  <Phone className="size-3 shrink-0" />
+                  {apt.clientPhone}
+                </span>
+                <span className="flex items-center gap-1">
+                  <Clock className="size-3 shrink-0" />
+                  {apt.service.name}
+                  {apt.service.price
+                    ? ` · ${apt.service.price.toLocaleString("fr-FR")} FCFA`
+                    : ""}
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className={cn("text-xs font-medium px-2 py-1 rounded-lg border", status.classes)}>
-              {status.label}
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className={cn("text-xs font-medium px-2 py-1 rounded-lg border", status.classes)}>
+                {status.label}
+              </span>
 
-            {showCancel && apt.status === "CONFIRMED" && (
-              confirming ? (
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-gray-400">Annuler ?</span>
-                  <button
-                    onClick={handleCancel}
-                    disabled={loading}
-                    className="text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-60"
-                  >
-                    {loading ? <Loader2 className="size-3 animate-spin" /> : "Oui"}
-                  </button>
-                  <button
-                    onClick={() => setConfirming(false)}
-                    disabled={loading}
-                    className="text-xs text-gray-400 hover:text-gray-600"
-                  >
-                    Non
-                  </button>
-                </div>
-              ) : (
+              {showCancel && apt.status === "CONFIRMED" && !confirming && (
                 <button
-                  onClick={() => setConfirming(true)}
+                  onClick={handleStartConfirm}
                   className="text-xs text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1"
                 >
                   <Ban className="size-3" />
                   Annuler
                 </button>
-              )
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Panneau de confirmation d'annulation */}
+      {confirming && (
+        <div className="mt-3 ml-[4.5rem] rounded-xl border border-red-100 bg-red-50 p-3 space-y-2.5">
+          <p className="text-xs font-semibold text-red-700">Annuler ce rendez-vous ?</p>
+          <textarea
+            value={motif}
+            onChange={(e) => setMotif(e.target.value)}
+            placeholder="Motif (optionnel) — ex : je suis malade, j'ai eu un imprévu…"
+            rows={2}
+            maxLength={300}
+            className="w-full text-xs rounded-lg border border-red-200 bg-white px-3 py-2 text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-red-300 resize-none"
+          />
+          <p className="text-[10px] text-red-400">
+            Le client recevra un message WhatsApp avec ce motif s&apos;il est renseigné.
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleCancel}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg disabled:opacity-60 transition-colors"
+            >
+              {loading ? <Loader2 className="size-3 animate-spin" /> : <Ban className="size-3" />}
+              Confirmer l&apos;annulation
+            </button>
+            <button
+              onClick={() => { setConfirming(false); setMotif(""); }}
+              disabled={loading}
+              className="text-xs text-gray-500 hover:text-gray-700 transition-colors"
+            >
+              Garder le RDV
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

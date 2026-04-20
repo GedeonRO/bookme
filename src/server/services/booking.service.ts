@@ -210,6 +210,7 @@ export async function createAppointment(slug: string, data: BookingInput) {
       endAt: true,
       notes: true,
       service: { select: { name: true, durationMin: true, price: true } },
+      user: { select: { name: true, slug: true, phone: true } },
     },
   });
 }

@@ -5,6 +5,7 @@ import {
   NotFoundError,
   SlotUnavailableError,
 } from "@/server/services/booking.service";
+import { notifyNewAppointment } from "@/server/services/notification.service";
 
 export async function POST(
   req: NextRequest,
@@ -23,6 +24,16 @@ export async function POST(
 
   try {
     const appointment = await createAppointment(slug, parsed.data);
+
+    // Fire-and-forget — ne bloque pas la réponse
+    console.log("[Route] RDV créé, lancement notification...", appointment.id);
+    console.log("[Route] user dans appointment:", JSON.stringify(appointment.user));
+    notifyNewAppointment({
+      ...appointment,
+      startAt: new Date(appointment.startAt),
+      endAt: new Date(appointment.endAt),
+    }).catch((e) => console.error("[notify] confirmation:", e));
+
     return NextResponse.json({ appointment }, { status: 201 });
   } catch (err) {
     if (err instanceof NotFoundError) {
