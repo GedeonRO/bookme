@@ -65,7 +65,7 @@ function EditPanel({
     setSelectedSlot(null);
     fetch(`/api/book/${slug}/slots?serviceId=${apt.serviceId}&date=${date}`)
       .then((r) => r.json())
-      .then((data: string[]) => setSlots(data))
+      .then((data: { slots?: string[] }) => setSlots(data.slots ?? []))
       .catch(() => setSlots([]))
       .finally(() => setLoadingSlots(false));
   }, [date, slug, apt.serviceId]);
@@ -90,8 +90,8 @@ function EditPanel({
     }
 
     const updated = await res.json();
-    onUpdated(apt.id, updated.startAt, updated.endAt);
     onClose();
+    onUpdated(apt.id, updated.startAt, updated.endAt);
   }
 
   return (

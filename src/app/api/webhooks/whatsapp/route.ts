@@ -1,23 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 
-// Vérification du webhook par Meta lors de la configuration
-export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const mode = searchParams.get("hub.mode");
-  const token = searchParams.get("hub.verify_token");
-  const challenge = searchParams.get("hub.challenge");
+type VonageDeliveryReceipt = {
+  message_uuid: string;
+  to: string;
+  from: string;
+  timestamp: string;
+  status: "submitted" | "delivered" | "read" | "rejected" | "undeliverable";
+  channel: string;
+  error?: { code: number; reason: string };
+};
 
-  if (mode === "subscribe" && token === process.env.WHATSAPP_VERIFY_TOKEN) {
-    return new NextResponse(challenge, { status: 200 });
+// Réception des delivery receipts Vonage
+export async function POST(req: NextRequest) {
+  const body: VonageDeliveryReceipt = await req.json().catch(() => null);
+
+  if (!body) {
+    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
-  return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-}
+  const { message_uuid, to, status, error } = body;
 
-// Réception des événements (statuts de livraison, messages entrants)
-export async function POST(req: NextRequest) {
-  // Pour l'instant on accuse juste réception — Meta exige un 200 rapide
-  const body = await req.json().catch(() => null);
-  console.log("[WhatsApp webhook]", JSON.stringify(body));
+  if (status === "delivered" || status === "read") {
+    console.log(`[WhatsApp] ✅ ${status} — uuid:${message_uuid} to:${to}`);
+  } else if (status === "rejected" || status === "undeliverable") {
+    console.error(
+      `[WhatsApp] ❌ ${status} — uuid:${message_uuid} to:${to}`,
+      error ?? ""
+    );
+  } else {
+    console.log(`[WhatsApp] ℹ️ ${status} — uuid:${message_uuid} to:${to}`);
+  }
+
+  // Vonage exige un 200 rapide
   return NextResponse.json({ ok: true });
 }
